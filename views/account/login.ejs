@@ -1,0 +1,24 @@
+<%# Sayfa: Giriş yap %>
+<%- include('../partials/header') %>
+<div class="container auth">
+    <div class="auth-card card">
+        <h1>Giriş yap</h1>
+        <p class="muted">Hesabınıza giriş yaparak siparişlerinizi takip edin.</p>
+        <% if (error) { %><div class="flash flash--error"><%- icon('alert', 18) %><span><%= error %></span></div><% } %>
+        <form method="post" action="/giris" class="stack" novalidate>
+            <%- include('../partials/csrf') %>
+            <% if (next) { %><input type="hidden" name="next" value="<%= next %>"><% } %>
+            <label class="field">
+                <span>E-posta</span>
+                <input class="input" type="email" name="email" value="<%= email %>" autocomplete="email" required autofocus>
+            </label>
+            <label class="field">
+                <span>Şifre</span>
+                <input class="input" type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button class="btn btn-primary btn-block btn-lg" type="submit">Giriş yap</button>
+        </form>
+        <p class="auth-alt">Hesabınız yok mu? <a href="<%= url('/kayit', { next }) %>">Hemen üye olun</a></p>
+    </div>
+</div>
+<%- include('../partials/footer') %>

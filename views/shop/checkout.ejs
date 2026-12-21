@@ -1,0 +1,104 @@
+<%# Sayfa 5: Siparişi tamamla (teslimat bilgileri, ödeme yöntemi, sözleşme onayı) %>
+<%- include('../partials/header') %>
+<% const err = (k) => errors[k] ? `<small class="form-error">${escapeHtml(errors[k])}</small>` : ''; %>
+<div class="container">
+    <ol class="steps" aria-label="Sipariş adımları">
+        <li class="is-done"><%- icon('check', 14) %> Sepet</li>
+        <li class="is-current">Teslimat ve ödeme</li>
+        <li>Onay</li>
+    </ol>
+    <h1 class="page-title">Siparişi tamamla</h1>
+
+    <form method="post" action="/odeme" class="checkout-layout" novalidate>
+        <%- include('../partials/csrf') %>
+        <div class="checkout-main">
+            <section class="card form-card">
+                <h2><%- icon('truck', 20) %> Teslimat bilgileri</h2>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Ad soyad</span>
+                        <input class="input <%= errors.full_name ? 'is-invalid' : '' %>" name="full_name" value="<%= form.full_name %>" autocomplete="name" required minlength="3">
+                        <%- err('full_name') %>
+                    </label>
+                    <label class="field">
+                        <span>Cep telefonu</span>
+                        <input class="input <%= errors.phone ? 'is-invalid' : '' %>" name="phone" value="<%= form.phone %>" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" required>
+                        <%- err('phone') %>
+                    </label>
+                    <label class="field">
+                        <span>Şehir</span>
+                        <input class="input <%= errors.city ? 'is-invalid' : '' %>" name="city" value="<%= form.city %>" autocomplete="address-level1" required>
+                        <%- err('city') %>
+                    </label>
+                    <label class="field field--full">
+                        <span>Açık adres</span>
+                        <textarea class="input <%= errors.address ? 'is-invalid' : '' %>" name="address" rows="3" autocomplete="street-address" placeholder="Mahalle, cadde/sokak, bina ve daire no, ilçe" required minlength="10"><%= form.address %></textarea>
+                        <%- err('address') %>
+                    </label>
+                    <label class="field field--full">
+                        <span>Sipariş notu <em class="muted">(isteğe bağlı)</em></span>
+                        <input class="input" name="note" value="<%= form.note %>" maxlength="500" placeholder="Örn. zile basmayın, kapıya bırakın">
+                    </label>
+                </div>
+            </section>
+
+            <section class="card form-card">
+                <h2><%- icon('wallet', 20) %> Ödeme yöntemi</h2>
+                <div class="pay-options">
+                    <% for (const [key, label] of Object.entries(config.PAYMENT_METHODS)) { %>
+                    <label class="pay-option">
+                        <input type="radio" name="payment" value="<%= key %>" <%= form.payment === key ? 'checked' : '' %>>
+                        <span class="pay-option__box">
+                            <strong><%= key === 'cash' ? '💵' : '💳' %> <%= label %></strong>
+                            <span class="muted small"><%= key === 'cash' ? 'Kuryeye nakit olarak ödeyin.' : 'Kuryenin POS cihazıyla kartla ödeyin.' %></span>
+                        </span>
+                    </label>
+                    <% } %>
+                </div>
+                <%- err('payment') %>
+                <p class="muted small"><%- icon('shield', 14) %> Online kart bilgisi istenmez; ödemeyi teslimatta yaparsınız.</p>
+            </section>
+
+            <section class="card form-card">
+                <h2><%- icon('file', 20) %> Sözleşmeler</h2>
+                <details class="contract-preview">
+                    <summary>Ön Bilgilendirme Formu’nu görüntüle</summary>
+                    <div class="contract-preview__body legal"><%- onBilgilendirme %></div>
+                </details>
+                <details class="contract-preview">
+                    <summary>Mesafeli Satış Sözleşmesi’ni görüntüle</summary>
+                    <div class="contract-preview__body legal"><%- mesafeliSatis %></div>
+                </details>
+                <label class="check check--terms <%= errors.terms ? 'is-invalid' : '' %>">
+                    <input type="checkbox" name="terms" value="1" <%= form.terms ? 'checked' : '' %> required>
+                    <span><a href="<%= legalUrl('on-bilgilendirme') %>" target="_blank" rel="noopener">Ön Bilgilendirme Formu</a>’nu ve
+                    <a href="<%= legalUrl('mesafeli-satis') %>" target="_blank" rel="noopener">Mesafeli Satış Sözleşmesi</a>’ni okudum, onaylıyorum.</span>
+                </label>
+                <%- err('terms') %>
+                <p class="muted small">Sözleşmenin bir kopyası sipariş detay sayfanızda saklanır. <%= config.RETURN_DAYS %> gün içinde cayma hakkınız vardır — <a href="<%= legalUrl('iade') %>" target="_blank" rel="noopener">iade koşulları</a>.</p>
+            </section>
+        </div>
+
+        <aside class="summary card">
+            <h2>Sipariş özeti</h2>
+            <ul class="summary__items">
+                <% for (const it of items) { %>
+                <li>
+                    <img src="<%= productImage(it.image) %>" alt="" width="48" height="48">
+                    <span><%= it.name %><% if (it.variant_label) { %> <small class="variant-tag"><%= it.variant_label %></small><% } %> <em class="muted">× <%= it.qty %></em></span>
+                    <strong><%= money(it.price * it.qty) %></strong>
+                </li>
+                <% } %>
+            </ul>
+            <dl class="summary__rows">
+                <div><dt>Ara toplam</dt><dd><%= money(totals.subtotal) %></dd></div>
+                <% if (totals.discount > 0) { %><div class="savings"><dt>Kupon (<%= totals.coupon %>)</dt><dd>−<%= money(totals.discount) %></dd></div><% } %>
+                <div><dt>Kargo</dt><dd><% if (totals.shipping > 0) { %><%= money(totals.shipping) %><% } else { %><span class="ok">Ücretsiz</span><% } %></dd></div>
+                <div class="summary__total"><dt>Ödenecek tutar</dt><dd><%= money(totals.total) %></dd></div>
+            </dl>
+            <button type="submit" class="btn btn-primary btn-block btn-lg"><%- icon('check', 18) %> Siparişi onayla</button>
+            <a class="btn btn-ghost btn-block" href="/sepet">Sepete dön</a>
+        </aside>
+    </form>
+</div>
+<%- include('../partials/footer') %>

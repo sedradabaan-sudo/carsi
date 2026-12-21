@@ -1,0 +1,74 @@
+<%# Sayfa: Sipariş detayı (durum çizelgesi, ürünler, adres, sözleşmeler, iptal) %>
+<%- include('../partials/header') %>
+<div class="container narrow">
+    <% if (isNew) { %>
+    <div class="success-hero card">
+        <div class="success-hero__icon"><%- icon('check', 36) %></div>
+        <h1>Teşekkürler, siparişiniz alındı!</h1>
+        <p class="muted">Sipariş numaranız <strong>#<%= order.id %></strong>. Siparişiniz onaylandığında hazırlanıp kargoya verilecek.</p>
+    </div>
+    <% } %>
+
+    <nav class="breadcrumb" aria-label="Konum">
+        <a href="/siparislerim">Siparişlerim</a> <%- icon('chevron', 14) %> <span>Sipariş #<%= order.id %></span>
+    </nav>
+
+    <div class="card order-detail">
+        <div class="order-detail__head">
+            <div>
+                <h1 class="page-title">Sipariş #<%= order.id %></h1>
+                <span class="muted"><%= dateTR(order.created_at) %></span>
+            </div>
+            <%- statusBadge(order.status) %>
+        </div>
+        <%- orderTimeline(order.status) %>
+
+        <table class="table">
+            <thead><tr><th>Ürün</th><th class="num">Adet</th><th class="num">Birim fiyat</th><th class="num">Tutar</th></tr></thead>
+            <tbody>
+            <% for (const it of items) { %>
+            <tr>
+                <td class="table__product">
+                    <img src="<%= productImage(it.image) %>" alt="" width="48" height="48">
+                    <% if (it.product_id && it.is_active) { %><a href="/urun/<%= it.product_id %>"><%= it.product_name %></a><% } else { %><%= it.product_name %><% } %>
+                    <% if (it.variant_label) { %><div class="variant-tag"><%= it.variant_label %></div><% } %>
+                </td>
+                <td class="num"><%= it.qty %></td>
+                <td class="num"><%= money(it.unit_price) %></td>
+                <td class="num"><%= money(it.unit_price * it.qty) %></td>
+            </tr>
+            <% } %>
+            </tbody>
+            <tfoot>
+                <tr><td colspan="3">Ara toplam</td><td class="num"><%= money(order.subtotal) %></td></tr>
+                <% if (order.discount > 0) { %><tr class="ok"><td colspan="3">Kupon indirimi (<%= order.coupon_code %>)</td><td class="num">−<%= money(order.discount) %></td></tr><% } %>
+                <tr><td colspan="3">Kargo</td><td class="num"><%= order.shipping_fee > 0 ? money(order.shipping_fee) : 'Ücretsiz' %></td></tr>
+                <tr class="total"><td colspan="3">Toplam</td><td class="num"><%= money(order.total) %></td></tr>
+            </tfoot>
+        </table>
+
+        <div class="order-detail__grid">
+            <div>
+                <h3><%- icon('truck', 18) %> Teslimat adresi</h3>
+                <p><strong><%= order.full_name %></strong><br><%= order.phone %><br><span class="pre-line"><%= order.address %></span><br><%= order.city %></p>
+                <% if (order.note) { %><p class="muted">Not: <%= order.note %></p><% } %>
+            </div>
+            <div>
+                <h3><%- icon('wallet', 18) %> Ödeme</h3>
+                <p><%= config.PAYMENT_METHODS[order.payment_method] || order.payment_method %></p>
+                <h3><%- icon('file', 18) %> Sözleşmeler</h3>
+                <p><a href="<%= legalUrl('mesafeli-satis', order.id) %>">Mesafeli Satış Sözleşmesi</a><br>
+                   <a href="<%= legalUrl('on-bilgilendirme', order.id) %>">Ön Bilgilendirme Formu</a></p>
+                <% if (order.status === 'delivered') { %><p class="muted small">Ürünleri değerlendirmeyi unutmayın; yorumunuz diğer alıcılara yardımcı olur.</p><% } %>
+            </div>
+        </div>
+
+        <% if (order.status === 'pending') { %>
+        <form method="post" action="/siparis/<%= order.id %>/iptal" class="order-detail__actions" data-confirm="Siparişinizi iptal etmek istediğinize emin misiniz?">
+            <%- include('../partials/csrf') %>
+            <button type="submit" class="btn btn-danger-ghost"><%- icon('x', 16) %> Siparişi iptal et</button>
+        </form>
+        <% } %>
+    </div>
+</div>
+<%- include('../partials/footer') %>

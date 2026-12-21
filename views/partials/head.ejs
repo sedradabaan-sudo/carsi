@@ -1,0 +1,12 @@
+<%# Bileşen: HTML başlangıcı (<head>). Tüm sayfalarda ortak. %>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= title ? `${title} | ${config.APP_NAME}` : `${config.APP_NAME} — Online Alışveriş` %></title>
+    <meta name="description" content="Çarşı: elektronikten modaya binlerce ürün, kapıda ödeme ve 500 ₺ üzeri ücretsiz kargo.">
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/style.css?v=4">
+</head>
+<body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">

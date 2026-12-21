@@ -1,0 +1,64 @@
+<%# Yönetim: Genel bakış (özet kartlar, 7 günlük satış grafiği, son siparişler) %>
+<%- include('../partials/admin-header') %>
+<div class="kpi-grid">
+    <div class="kpi card"><span class="kpi__icon"><%- icon('wallet', 22) %></span><div><span class="muted small">Toplam ciro</span><strong><%= money(kpi.revenue) %></strong></div></div>
+    <div class="kpi card"><span class="kpi__icon"><%- icon('bar', 22) %></span><div><span class="muted small">Bugünkü satış</span><strong><%= money(kpi.today) %></strong></div></div>
+    <a class="kpi card" href="/admin/siparisler?status=pending"><span class="kpi__icon kpi__icon--warn"><%- icon('package', 22) %></span><div><span class="muted small">Bekleyen sipariş</span><strong><%= kpi.pending %> / <%= kpi.orders %></strong></div></a>
+    <a class="kpi card" href="/admin/kullanicilar"><span class="kpi__icon"><%- icon('users', 22) %></span><div><span class="muted small">Müşteri · Aktif ürün</span><strong><%= customers %> · <%= activeProducts %></strong></div></a>
+</div>
+
+<div class="admin-grid">
+    <section class="card panel">
+        <h2>Son 7 günün satışları</h2>
+        <div class="bar-chart" role="img" aria-label="Son 7 günün günlük satış tutarları">
+            <% for (const d of days) { %>
+            <div class="bar-chart__col" title="<%= d.date %>: <%= money(d.total) %>">
+                <span class="bar-chart__value"><%= d.total > 0 ? Math.round(d.total).toLocaleString('tr-TR') : '' %></span>
+                <div class="bar-chart__bar" style="height: <%= Math.max(2, Math.round(d.total / maxDay * 100)) %>%"></div>
+                <span class="bar-chart__label"><%= d.label %><br><small><%= d.date %></small></span>
+            </div>
+            <% } %>
+        </div>
+    </section>
+
+    <section class="card panel">
+        <h2>Çok satanlar</h2>
+        <% if (best.length) { %>
+        <ol class="rank-list">
+            <% for (const b of best) { %><li><span><%= b.product_name %></span><span class="muted"><%= b.qty %> adet · <%= money(b.amount) %></span></li><% } %>
+        </ol>
+        <% } else { %><p class="muted">Henüz satış yok.</p><% } %>
+    </section>
+
+    <section class="card panel panel--wide">
+        <div class="panel__head"><h2>Son siparişler</h2><a href="/admin/siparisler">Tümü <%- icon('chevron', 14) %></a></div>
+        <table class="table">
+            <thead><tr><th>No</th><th>Müşteri</th><th>Tarih</th><th>Durum</th><th class="num">Tutar</th></tr></thead>
+            <tbody>
+            <% for (const o of recent) { %>
+            <tr>
+                <td><a href="/admin/siparis/<%= o.id %>">#<%= o.id %></a></td>
+                <td><%= o.full_name %><br><span class="muted small"><%= o.email %></span></td>
+                <td><%= dateTR(o.created_at) %></td>
+                <td><%- statusBadge(o.status) %></td>
+                <td class="num"><%= money(o.total) %></td>
+            </tr>
+            <% } %>
+            <% if (!recent.length) { %><tr><td colspan="5" class="muted">Henüz sipariş yok.</td></tr><% } %>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="card panel">
+        <div class="panel__head"><h2>Stoğu azalanlar</h2><a href="/admin/urunler?stock=low">Tümü <%- icon('chevron', 14) %></a></div>
+        <% if (lowStock.length) { %>
+        <ul class="rank-list">
+            <% for (const p of lowStock) { %>
+            <li><a href="/admin/urun/<%= p.id %>"><%= p.name %></a>
+                <span class="stock-pill <%= p.stock === 0 ? 'is-out' : '' %>"><%= p.stock === 0 ? 'Tükendi' : `${p.stock} adet` %></span></li>
+            <% } %>
+        </ul>
+        <% } else { %><p class="muted">Tüm ürünlerin stoğu yeterli.</p><% } %>
+    </section>
+</div>
+<%- include('../partials/admin-footer') %>

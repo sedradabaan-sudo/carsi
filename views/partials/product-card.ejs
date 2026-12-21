@@ -1,0 +1,46 @@
+<%# Bileşen: ürün kartı. Kullanım: include('../partials/product-card', { p: ürün }) %>
+<% const isFav = favorites && favorites.has(p.id);
+   const discount = discountPercent(p);
+   const inStock = p.stock > 0;
+   const link = `/urun/${p.id}`; %>
+<article class="product-card">
+    <a class="pc-media" href="<%= link %>" tabindex="-1">
+        <img src="<%= productImage(p.image) %>" alt="<%= p.name %>" loading="lazy" width="300" height="300">
+        <span class="pc-badges">
+            <% if (discount) { %><span class="pill pill--deal">%<%= discount %> indirim</span><% } %>
+            <% if (!inStock) { %><span class="pill pill--muted">Tükendi</span><% } else if (p.stock <= 5) { %><span class="pill pill--warn">Son <%= p.stock %> ürün</span><% } %>
+        </span>
+    </a>
+    <form method="post" action="/favoriler" class="pc-fav">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="product_id" value="<%= p.id %>">
+        <input type="hidden" name="back" value="<%= currentUrl %>">
+        <button type="submit" class="fav-btn <%= isFav ? 'is-active' : '' %>" aria-pressed="<%= isFav %>"
+                aria-label="<%= isFav ? 'Favorilerden çıkar' : 'Favorilere ekle' %>"><%- icon('heart', 18) %></button>
+    </form>
+    <div class="pc-body">
+        <div class="pc-brand"><%= p.brand_name || '' %></div>
+        <h3 class="pc-title"><a href="<%= link %>"><%= p.name %></a></h3>
+        <div class="pc-rating">
+            <% if (p.review_count > 0) { %><%- stars(p.avg_rating, p.review_count) %>
+            <% } else { %><span class="muted small">Henüz değerlendirilmedi</span><% } %>
+        </div>
+        <div class="pc-price">
+            <strong><%= money(p.price) %></strong>
+            <% if (discount) { %><s><%= money(p.old_price) %></s><% } %>
+        </div>
+        <% if (p.has_variants && inStock) { %>
+        <a class="btn btn-primary btn-block" href="<%= link %>"><%- icon('grid', 18) %> Beden / renk seç</a>
+        <% } else { %>
+        <form method="post" action="/sepet">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="action" value="add">
+            <input type="hidden" name="product_id" value="<%= p.id %>">
+            <input type="hidden" name="back" value="<%= currentUrl %>">
+            <button type="submit" class="btn btn-primary btn-block" <%= inStock ? '' : 'disabled' %>>
+                <%- icon('cart', 18) %> <%= inStock ? 'Sepete ekle' : 'Stokta yok' %>
+            </button>
+        </form>
+        <% } %>
+    </div>
+</article>

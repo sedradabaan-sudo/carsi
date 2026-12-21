@@ -1,0 +1,16 @@
+<%# Sayfa: Favorilerim %>
+<%- include('../partials/header') %>
+<div class="container">
+    <h1 class="page-title">Favorilerim <% if (products.length) { %><span class="muted">(<%= products.length %>)</span><% } %></h1>
+    <% if (products.length) { %>
+    <div class="product-grid"><% for (const p of products) { %><%- include('../partials/product-card', { p }) %><% } %></div>
+    <% } else { %>
+    <div class="empty-state">
+        <div class="empty-state__icon"><%- icon('heart', 40) %></div>
+        <h2>Favori listeniz boş</h2>
+        <p class="muted">Beğendiğiniz ürünlerdeki kalp simgesine dokunarak onları burada saklayabilirsiniz.</p>
+        <a class="btn btn-primary" href="/urunler">Ürünleri keşfet</a>
+    </div>
+    <% } %>
+</div>
+<%- include('../partials/footer') %>

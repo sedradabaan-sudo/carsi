@@ -1,0 +1,36 @@
+<%# Sayfa: Siparişlerim %>
+<%- include('../partials/header') %>
+<div class="container narrow">
+    <h1 class="page-title">Siparişlerim</h1>
+    <% if (!orders.length) { %>
+    <div class="empty-state">
+        <div class="empty-state__icon"><%- icon('package', 40) %></div>
+        <h2>Henüz siparişiniz yok</h2>
+        <p class="muted">İlk siparişinizi verdiğinizde burada görünecek.</p>
+        <a class="btn btn-primary" href="/urunler">Alışverişe başla</a>
+    </div>
+    <% } else { %>
+    <div class="order-list">
+        <% for (const o of orders) { %>
+        <a class="order-card card" href="/siparis/<%= o.id %>">
+            <div class="order-card__head">
+                <div>
+                    <strong>Sipariş #<%= o.id %></strong>
+                    <span class="muted small"><%= dateTR(o.created_at) %> · <%= o.item_count %> ürün</span>
+                </div>
+                <%- statusBadge(o.status) %>
+            </div>
+            <div class="order-card__body">
+                <div class="thumbs">
+                    <% for (const it of o.items.slice(0, 4)) { %><img src="<%= productImage(it.image) %>" alt="<%= it.product_name %>" width="56" height="56"><% } %>
+                    <% if (o.items.length > 4) { %><span class="thumbs__more">+<%= o.items.length - 4 %></span><% } %>
+                </div>
+                <div class="order-card__total"><span class="muted small">Toplam</span><strong><%= money(o.total) %></strong></div>
+                <%- icon('chevron', 20) %>
+            </div>
+        </a>
+        <% } %>
+    </div>
+    <% } %>
+</div>
+<%- include('../partials/footer') %>

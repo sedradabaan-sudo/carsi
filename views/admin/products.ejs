@@ -1,0 +1,58 @@
+<%# Yönetim: Ürün listesi (filtre, satışa aç/kapat, silme) %>
+<%- include('../partials/admin-header') %>
+<div class="toolbar">
+    <form method="get" action="/admin/urunler" class="toolbar__form">
+        <input class="input" type="search" name="q" value="<%= search %>" placeholder="Ürün adı ara">
+        <select class="input" name="category">
+            <option value="">Tüm kategoriler</option>
+            <% for (const c of categories) { %><option value="<%= c.id %>" <%= category === c.id ? 'selected' : '' %>><%= c.name %></option><% } %>
+        </select>
+        <label class="check"><input type="checkbox" name="stock" value="low" <%= low ? 'checked' : '' %>> Stoğu azalanlar</label>
+        <button class="btn btn-ghost" type="submit"><%- icon('filter', 16) %> Filtrele</button>
+    </form>
+    <a class="btn btn-primary" href="/admin/urun/yeni"><%- icon('plus', 16) %> Yeni ürün</a>
+</div>
+
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Ürün</th><th>Kategori</th><th class="num">Fiyat</th><th class="num">Stok</th><th class="num">Satış</th><th>Durum</th><th class="actions">İşlemler</th></tr></thead>
+        <tbody>
+        <% for (const p of products) { %>
+        <tr class="<%= p.is_active ? '' : 'is-muted' %>">
+            <td class="table__product">
+                <img src="<%= productImage(p.image) %>" alt="" width="44" height="44">
+                <div>
+                    <a href="/admin/urun/<%= p.id %>"><strong><%= p.name %></strong></a>
+                    <div class="muted small"><%= p.brand_name || '—' %><%= p.is_featured ? ' · ⭐ Öne çıkan' : '' %></div>
+                </div>
+            </td>
+            <td><%= p.category_name || '—' %></td>
+            <td class="num"><%= money(p.price) %><% if (discountPercent(p)) { %><br><s class="muted small"><%= money(p.old_price) %></s><% } %></td>
+            <td class="num"><span class="stock-pill <%= p.stock === 0 ? 'is-out' : (p.stock <= 5 ? 'is-low' : '') %>"><%= p.stock %></span></td>
+            <td class="num"><%= p.sold %></td>
+            <td><% if (p.is_active) { %><span class="status status--delivered">Satışta</span><% } else { %><span class="status status--cancelled">Pasif</span><% } %></td>
+            <td class="actions">
+                <a class="icon-btn" href="/admin/urun/<%= p.id %>" title="Düzenle" aria-label="Düzenle"><%- icon('edit', 16) %></a>
+                <form method="post" action="/admin/urunler">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="product_id" value="<%= p.id %>">
+                    <input type="hidden" name="back" value="<%= currentUrl %>">
+                    <button class="icon-btn" type="submit" title="<%= p.is_active ? 'Satıştan kaldır' : 'Satışa aç' %>" aria-label="<%= p.is_active ? 'Satıştan kaldır' : 'Satışa aç' %>"><%- icon(p.is_active ? 'x' : 'check', 16) %></button>
+                </form>
+                <form method="post" action="/admin/urunler" data-confirm="“<%= p.name %>” kalıcı olarak silinsin mi? Bu işlem geri alınamaz.">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="product_id" value="<%= p.id %>">
+                    <input type="hidden" name="back" value="<%= currentUrl %>">
+                    <button class="icon-btn danger" type="submit" title="Sil" aria-label="Sil"><%- icon('trash', 16) %></button>
+                </form>
+            </td>
+        </tr>
+        <% } %>
+        <% if (!products.length) { %><tr><td colspan="7" class="muted center">Ürün bulunamadı.</td></tr><% } %>
+        </tbody>
+    </table>
+</div>
+<%- pagination(page, pages, '/admin/urunler', filterQuery) %>
+<%- include('../partials/admin-footer') %>

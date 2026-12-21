@@ -1,0 +1,42 @@
+<%# Bileşen: mağaza alt kısmı (bağlantılar, yasal sayfalar). %>
+</main>
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div>
+            <a class="logo logo--light" href="/">Çarşı<span>.</span></a>
+            <p>İhtiyacın olan her şey tek bir yerde. Güvenli alışveriş, kapıda ödeme ve hızlı teslimat.</p>
+        </div>
+        <div>
+            <h3>Alışveriş</h3>
+            <a href="/urunler">Tüm ürünler</a>
+            <a href="/urunler?deals=1">İndirimli ürünler</a>
+            <a href="/urunler?sort=popular">Çok satanlar</a>
+        </div>
+        <div>
+            <h3>Hesabım</h3>
+            <a href="/siparislerim">Siparişlerim</a>
+            <a href="/favoriler">Favorilerim</a>
+            <a href="/sepet">Sepetim</a>
+        </div>
+        <div>
+            <h3>Müşteri hizmetleri</h3>
+            <p><%- icon('truck', 16) %> 1–3 iş günü içinde kargoda</p>
+            <p><%- icon('wallet', 16) %> Kapıda ödeme</p>
+            <p><%- icon('refresh', 16) %> <%= config.RETURN_DAYS %> gün koşulsuz iade</p>
+            <a href="<%= legalUrl('iletisim') %>">İletişim</a>
+        </div>
+        <div>
+            <h3>Yasal</h3>
+            <% for (const [slug, label] of Object.entries(LEGAL_DOCS)) { if (slug === 'iletisim') continue; %>
+            <a href="<%= legalUrl(slug) %>"><%= label %></a>
+            <% } %>
+        </div>
+    </div>
+    <div class="container footer-bottom">
+        <span>© <%= new Date().getFullYear() %> <%= config.SELLER.name %>. Tüm hakları saklıdır.</span>
+        <span>Fotoğraflar: <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a></span>
+    </div>
+</footer>
+<script src="/js/app.js?v=3" defer></script>
+</body>
+</html>

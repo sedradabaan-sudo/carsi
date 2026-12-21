@@ -1,0 +1,38 @@
+<%# Yönetim: Kullanıcılar (arama, yönetici yetkisi verme/kaldırma) %>
+<%- include('../partials/admin-header') %>
+<form method="get" action="/admin/kullanicilar" class="toolbar">
+    <input class="input" type="search" name="q" value="<%= search %>" placeholder="Ad, e-posta veya telefon ara">
+    <button class="btn btn-primary" type="submit"><%- icon('search', 16) %> Ara</button>
+</form>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Kullanıcı</th><th>Telefon</th><th>Şehir</th><th class="num">Sipariş</th><th class="num">Harcama</th><th>Kayıt</th><th>Rol</th><th class="actions"></th></tr></thead>
+        <tbody>
+        <% for (const u of users) { %>
+        <tr>
+            <td><strong><%= u.name %></strong><br><span class="muted small"><%= u.email %></span></td>
+            <td><%= u.phone || '—' %></td>
+            <td><%= u.city || '—' %></td>
+            <td class="num"><%= u.order_count %></td>
+            <td class="num"><%= money(u.spent) %></td>
+            <td class="nowrap"><%= dateTR(u.created_at, false) %></td>
+            <td><% if (u.role === 'admin') { %><span class="status status--shipped">Yönetici</span><% } else { %><span class="status status--pending">Müşteri</span><% } %></td>
+            <td class="actions">
+                <% if (u.id !== user.id) { %>
+                <form method="post" action="/admin/kullanicilar" data-confirm="<%= u.role === 'admin' ? 'Bu kullanıcının yönetici yetkisi kaldırılsın mı?' : 'Bu kullanıcı yönetici yapılsın mı? Tüm panele erişebilir.' %>">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="toggle_role">
+                    <input type="hidden" name="id" value="<%= u.id %>">
+                    <input type="hidden" name="back" value="<%= currentUrl %>">
+                    <button class="btn btn-ghost btn-sm" type="submit"><%= u.role === 'admin' ? 'Yetkiyi kaldır' : 'Yönetici yap' %></button>
+                </form>
+                <% } else { %><span class="muted small">Siz</span><% } %>
+            </td>
+        </tr>
+        <% } %>
+        <% if (!users.length) { %><tr><td colspan="8" class="muted center">Kullanıcı bulunamadı.</td></tr><% } %>
+        </tbody>
+    </table>
+</div>
+<%- pagination(page, pages, '/admin/kullanicilar', { q: search }) %>
+<%- include('../partials/admin-footer') %>

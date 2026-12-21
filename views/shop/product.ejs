@@ -1,0 +1,163 @@
+<%# Sayfa 3: Ürün detayı (beden/renk seçimi, sepete ekleme, değerlendirmeler) %>
+<%- include('../partials/header') %>
+<% const discount = discountPercent(product);
+   const stock = product.stock;
+   const ratingText = Number(product.avg_rating).toFixed(1).replace('.', ','); %>
+<div class="container">
+    <nav class="breadcrumb" aria-label="Konum">
+        <a href="/">Ana sayfa</a> <%- icon('chevron', 14) %>
+        <% if (product.category_id) { %><a href="<%= url('/urunler', { category: product.category_id }) %>"><%= product.category_name %></a> <%- icon('chevron', 14) %><% } %>
+        <span><%= product.name %></span>
+    </nav>
+
+    <article class="product-detail">
+        <div class="pd-media">
+            <img src="<%= productImage(product.image) %>" alt="<%= product.name %>" width="600" height="600">
+            <% if (discount) { %><span class="pill pill--deal pd-badge">%<%= discount %> indirim</span><% } %>
+        </div>
+
+        <div class="pd-info">
+            <% if (product.brand_name) { %><a class="pd-brand" href="<%= url('/urunler', { brand: product.brand_id }) %>"><%= product.brand_name %></a><% } %>
+            <h1><%= product.name %></h1>
+            <div class="pd-rating">
+                <% if (product.review_count > 0) { %>
+                    <%- stars(product.avg_rating) %> <strong><%= ratingText %></strong>
+                    <a href="#reviews"><%= product.review_count %> değerlendirme</a>
+                <% } else { %><span class="muted">Henüz değerlendirme yok</span><% } %>
+                <% if (product.sold > 0) { %><span class="muted">· <%= product.sold %> adet satıldı</span><% } %>
+            </div>
+
+            <div class="pd-price">
+                <strong><%= money(product.price) %></strong>
+                <% if (discount) { %><s><%= money(product.old_price) %></s><span class="pill pill--deal"><%= money(product.old_price - product.price) %> kazanç</span><% } %>
+            </div>
+
+            <p class="pd-stock <%= stock === 0 ? 'is-out' : (stock <= 5 ? 'is-low' : '') %>">
+                <%- icon(stock === 0 ? 'x' : 'check', 18) %>
+                <%= stock === 0 ? 'Stokta yok' : (stock <= 5 ? `Acele edin, son ${stock} ürün!` : 'Stokta var · 1–3 iş günü içinde kargoda') %>
+                <% if (stock > 0 && variants.length) { %><span class="muted small">(stok seçeneğe göre değişir)</span><% } %>
+            </p>
+
+            <div class="pd-actions">
+                <form method="post" action="/sepet" class="pd-buy">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="add">
+                    <input type="hidden" name="product_id" value="<%= product.id %>">
+                    <input type="hidden" name="back" value="<%= currentUrl %>">
+                    <% if (variants.length) { %>
+                    <div class="variant-picker" data-variant-picker>
+                        <% for (const [color, group] of Object.entries(variantGroups)) { const hasSize = group[0].size.trim() !== ''; %>
+                        <fieldset class="variant-group">
+                            <legend><% if (color) { %>Renk: <strong><%= color %></strong><%= hasSize ? ' · beden seçin' : '' %><% } else { %>Beden seçin<% } %></legend>
+                            <div class="variant-options">
+                                <% for (const v of group) { %>
+                                <label class="variant-option <%= v.stock === 0 ? 'is-out' : '' %>" title="<%= v.stock === 0 ? 'Tükendi' : (v.stock <= 5 ? `Son ${v.stock} ürün` : 'Stokta') %>">
+                                    <input type="radio" name="variant_id" value="<%= v.id %>" data-stock="<%= v.stock %>" required <%= v.stock === 0 ? 'disabled' : '' %>>
+                                    <span><%= hasSize ? v.size : v.color %></span>
+                                </label>
+                                <% } %>
+                            </div>
+                        </fieldset>
+                        <% } %>
+                        <p class="variant-hint muted small" data-variant-hint>Sepete eklemek için bir seçenek seçin.</p>
+                    </div>
+                    <% } %>
+                    <div class="qty" data-qty>
+                        <button type="button" data-step="-1" aria-label="Azalt"><%- icon('minus', 16) %></button>
+                        <input type="number" name="qty" value="1" min="1" max="<%= Math.max(1, Math.min(stock, config.MAX_QTY_PER_ITEM)) %>" aria-label="Adet" <%= stock === 0 ? 'disabled' : '' %>>
+                        <button type="button" data-step="1" aria-label="Arttır"><%- icon('plus', 16) %></button>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" <%= stock === 0 ? 'disabled' : '' %>><%- icon('cart', 20) %> Sepete ekle</button>
+                </form>
+                <form method="post" action="/favoriler">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="product_id" value="<%= product.id %>">
+                    <input type="hidden" name="back" value="<%= currentUrl %>">
+                    <button type="submit" class="btn btn-ghost btn-lg fav-toggle <%= isFav ? 'is-active' : '' %>" aria-pressed="<%= isFav %>">
+                        <%- icon('heart', 20) %> <%= isFav ? 'Favorilerde' : 'Favorilere ekle' %>
+                    </button>
+                </form>
+            </div>
+            <% if (inCart > 0) { %><p class="muted small">Sepetinizde bu üründen <%= inCart %> adet var. <a href="/sepet">Sepete git</a></p><% } %>
+
+            <ul class="pd-perks">
+                <li><%- icon('truck', 18) %> <%= product.price >= config.FREE_SHIPPING_LIMIT ? 'Bu üründe kargo bedava' : `${money(config.FREE_SHIPPING_LIMIT)} üzeri siparişlerde kargo bedava` %></li>
+                <li><%- icon('wallet', 18) %> Kapıda nakit veya kartla ödeme</li>
+                <li><%- icon('refresh', 18) %> <%= config.RETURN_DAYS %> gün içinde ücretsiz iade · <a href="<%= legalUrl('iade') %>">İade koşulları</a></li>
+            </ul>
+
+            <div class="pd-desc">
+                <h2>Ürün açıklaması</h2>
+                <p class="pre-line"><%= product.description %></p>
+            </div>
+        </div>
+    </article>
+
+    <section class="section reviews" id="reviews">
+        <div class="section__head"><h2>Değerlendirmeler</h2></div>
+        <div class="reviews__layout">
+            <div class="reviews__summary card">
+                <div class="reviews__score"><%= ratingText %></div>
+                <%- stars(product.avg_rating) %>
+                <p class="muted"><%= reviews.length %> değerlendirme</p>
+                <% for (let s = 5; s >= 1; s--) { const pct = reviews.length ? Math.round(dist[s] / reviews.length * 100) : 0; %>
+                <div class="dist-row"><span><%= s %> ★</span><div class="dist-bar"><i style="width: <%= pct %>%"></i></div><span class="muted"><%= dist[s] %></span></div>
+                <% } %>
+            </div>
+
+            <div class="reviews__list">
+                <% if (canReview) { const currentRating = reviewForm ? reviewForm.rating : (myReview ? myReview.rating : 0); %>
+                <form method="post" action="/urun/<%= product.id %>/yorum" class="card review-form">
+                    <%- include('../partials/csrf') %>
+                    <h3><%= myReview ? 'Değerlendirmenizi düzenleyin' : 'Bu ürünü değerlendirin' %></h3>
+                    <% for (const err of reviewErrors) { %><p class="form-error"><%= err %></p><% } %>
+                    <fieldset class="star-input">
+                        <legend class="sr-only">Puanınız</legend>
+                        <% for (let s = 5; s >= 1; s--) { %>
+                        <input type="radio" id="star<%= s %>" name="rating" value="<%= s %>" <%= currentRating === s ? 'checked' : '' %>>
+                        <label for="star<%= s %>" title="<%= s %> yıldız">★</label>
+                        <% } %>
+                    </fieldset>
+                    <textarea class="input" name="comment" rows="3" maxlength="1000" placeholder="Ürün hakkındaki düşünceleriniz (en az 10 karakter)" required><%= reviewForm ? reviewForm.comment : (myReview ? myReview.comment : '') %></textarea>
+                    <div class="review-form__actions"><button class="btn btn-primary" type="submit"><%= myReview ? 'Güncelle' : 'Gönder' %></button></div>
+                </form>
+                <% if (myReview) { %>
+                <form method="post" action="/urun/<%= product.id %>/yorum" data-confirm="Değerlendirmenizi silmek istediğinize emin misiniz?" class="inline-right">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="delete">
+                    <button class="link-btn danger" type="submit"><%- icon('trash', 16) %> Değerlendirmemi sil</button>
+                </form>
+                <% } %>
+                <% } else if (user) { %>
+                <p class="notice"><%- icon('message', 18) %> Bu ürünü değerlendirebilmek için satın almış ve teslim almış olmanız gerekir.</p>
+                <% } else { %>
+                <p class="notice"><%- icon('message', 18) %> Değerlendirme yapmak için <a href="<%= url('/giris', { next: currentUrl }) %>">giriş yapın</a>.</p>
+                <% } %>
+
+                <% for (const r of reviews) { %>
+                <div class="review">
+                    <div class="review__head">
+                        <span class="avatar" aria-hidden="true"><%= r.user_name.charAt(0).toLocaleUpperCase('tr-TR') %></span>
+                        <div>
+                            <%# Gizlilik için soyadın yalnızca ilk harfi gösterilir: "Ayşe Yılmaz" → "Ayşe Y." %>
+                            <strong><%= r.user_name.replace(/(\S)\S*$/u, '$1.') %></strong>
+                            <span class="verified"><%- icon('check', 14) %> Doğrulanmış alıcı</span>
+                            <div><%- stars(r.rating) %> <span class="muted small"><%= dateTR(r.created_at, false) %></span></div>
+                        </div>
+                    </div>
+                    <p class="pre-line"><%= r.comment %></p>
+                </div>
+                <% } %>
+                <% if (!reviews.length) { %><p class="muted">Bu ürün için henüz değerlendirme yapılmamış.</p><% } %>
+            </div>
+        </div>
+    </section>
+
+    <% if (similar.length) { %>
+    <section class="section">
+        <div class="section__head"><h2>Benzer ürünler</h2></div>
+        <div class="product-grid"><% for (const p of similar) { %><%- include('../partials/product-card', { p }) %><% } %></div>
+    </section>
+    <% } %>
+</div>
+<%- include('../partials/footer') %>

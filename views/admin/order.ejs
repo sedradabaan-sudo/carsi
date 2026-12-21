@@ -1,0 +1,62 @@
+<%# Yönetim: Sipariş detayı ve durum güncelleme %>
+<%- include('../partials/admin-header') %>
+<p><a href="/admin/siparisler" class="link">‹ Siparişlere dön</a></p>
+<div class="admin-grid">
+    <section class="card panel panel--wide">
+        <div class="panel__head">
+            <h2>Sipariş #<%= order.id %> <span class="muted small"><%= dateTR(order.created_at) %></span></h2>
+            <%- statusBadge(order.status) %>
+        </div>
+        <%- orderTimeline(order.status) %>
+        <table class="table">
+            <thead><tr><th>Ürün</th><th class="num">Adet</th><th class="num">Birim</th><th class="num">Tutar</th></tr></thead>
+            <tbody>
+            <% for (const it of items) { %>
+            <tr>
+                <td class="table__product">
+                    <img src="<%= productImage(it.image) %>" alt="" width="40" height="40">
+                    <% if (it.product_id) { %><a href="/admin/urun/<%= it.product_id %>"><%= it.product_name %></a>
+                    <% } else { %><%= it.product_name %> <span class="muted small">(silinmiş)</span><% } %>
+                    <% if (it.variant_label) { %><div class="variant-tag"><%= it.variant_label %></div><% } %>
+                </td>
+                <td class="num"><%= it.qty %></td>
+                <td class="num"><%= money(it.unit_price) %></td>
+                <td class="num"><%= money(it.unit_price * it.qty) %></td>
+            </tr>
+            <% } %>
+            </tbody>
+            <tfoot>
+                <tr><td colspan="3">Ara toplam</td><td class="num"><%= money(order.subtotal) %></td></tr>
+                <% if (order.discount > 0) { %><tr class="ok"><td colspan="3">Kupon indirimi (<%= order.coupon_code %>)</td><td class="num">−<%= money(order.discount) %></td></tr><% } %>
+                <tr><td colspan="3">Kargo</td><td class="num"><%= money(order.shipping_fee) %></td></tr>
+                <tr class="total"><td colspan="3">Toplam (<%= config.PAYMENT_METHODS[order.payment_method] || '' %>)</td><td class="num"><%= money(order.total) %></td></tr>
+            </tfoot>
+        </table>
+    </section>
+
+    <section class="card panel">
+        <h2>Durumu güncelle</h2>
+        <% if (nextStatuses.length) { %>
+        <form method="post" action="/admin/siparis/<%= order.id %>" class="stack">
+            <%- include('../partials/csrf') %>
+            <select class="input" name="status">
+                <% for (const s of nextStatuses) { %><option value="<%= s %>"><%= config.ORDER_STATUSES[s] %></option><% } %>
+            </select>
+            <button class="btn btn-primary" type="submit">Kaydet</button>
+            <p class="muted small">İptal edilen siparişlerde ürünler otomatik olarak stoğa geri eklenir. İptal ve teslim edildi durumları kesindir.</p>
+        </form>
+        <% } else { %><p class="muted">Bu sipariş tamamlandı; durumu artık değiştirilemez.</p><% } %>
+    </section>
+
+    <section class="card panel">
+        <h2>Müşteri ve teslimat</h2>
+        <p><strong><%= order.full_name %></strong><br>
+            <a href="tel:<%= order.phone %>"><%= order.phone %></a><br>
+            <span class="muted small">Hesap: <%= order.account_name %> · <%= order.email %></span></p>
+        <p><span class="pre-line"><%= order.address %></span><br><%= order.city %></p>
+        <% if (order.note) { %><p class="notice"><%- icon('message', 16) %> <%= order.note %></p><% } %>
+        <p class="muted small"><%- icon('file', 14) %> <%= order.terms_accepted_at ? `Sözleşmeler ${dateTR(order.terms_accepted_at)} tarihinde onaylandı.` : 'Sözleşme onayı kaydı yok (eski sipariş).' %>
+            <a href="<%= legalUrl('mesafeli-satis', order.id) %>" target="_blank" rel="noopener">Sözleşmeyi gör</a></p>
+    </section>
+</div>
+<%- include('../partials/admin-footer') %>

@@ -1,0 +1,103 @@
+<%# Sayfa 4: Sepet (adet değiştirme, kupon, sipariş özeti) %>
+<%- include('../partials/header') %>
+<div class="container">
+    <h1 class="page-title">Sepetim <% if (items.length) { %><span class="muted">(<%= cartCount %> ürün)</span><% } %></h1>
+
+    <% if (!items.length) { %>
+    <div class="empty-state">
+        <div class="empty-state__icon"><%- icon('cart', 40) %></div>
+        <h2>Sepetiniz boş</h2>
+        <p class="muted">Beğendiğiniz ürünleri sepete ekleyerek alışverişe başlayabilirsiniz.</p>
+        <a class="btn btn-primary" href="/urunler">Alışverişe başla</a>
+    </div>
+    <% } else { %>
+    <div class="cart-layout">
+        <div class="cart-items card">
+            <% for (const it of items) { const problem = problems[it.key]; %>
+            <div class="cart-row <%= problem ? 'has-problem' : '' %>">
+                <a href="/urun/<%= it.id %>" class="cart-row__img"><img src="<%= productImage(it.image) %>" alt="" width="96" height="96"></a>
+                <div class="cart-row__info">
+                    <a href="/urun/<%= it.id %>" class="cart-row__name"><%= it.name %></a>
+                    <% if (it.variant_label) { %><div class="variant-tag"><%= it.variant_label %></div><% } %>
+                    <div class="muted small">Birim fiyat: <%= money(it.price) %></div>
+                    <% if (problem) { %><div class="form-error small"><%- icon('alert', 14) %> <%= problem %></div><% } %>
+                </div>
+                <form method="post" action="/sepet" class="cart-row__qty">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="product_id" value="<%= it.id %>">
+                    <input type="hidden" name="variant_id" value="<%= it.variant_id %>">
+                    <div class="qty" data-qty data-autosubmit>
+                        <button type="button" data-step="-1" aria-label="Azalt"><%- icon('minus', 16) %></button>
+                        <input type="number" name="qty" value="<%= it.qty %>" min="1" max="<%= Math.max(1, Math.min(it.stock, config.MAX_QTY_PER_ITEM)) %>" aria-label="Adet">
+                        <button type="button" data-step="1" aria-label="Arttır"><%- icon('plus', 16) %></button>
+                    </div>
+                    <noscript><button class="btn btn-ghost btn-sm" type="submit">Güncelle</button></noscript>
+                </form>
+                <div class="cart-row__total"><%= money(it.price * it.qty) %></div>
+                <form method="post" action="/sepet" class="cart-row__remove">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="remove">
+                    <input type="hidden" name="product_id" value="<%= it.id %>">
+                    <input type="hidden" name="variant_id" value="<%= it.variant_id %>">
+                    <button type="submit" class="icon-btn" aria-label="Sepetten çıkar"><%- icon('trash', 18) %></button>
+                </form>
+            </div>
+            <% } %>
+            <div class="cart-items__foot">
+                <a href="/urunler" class="link"><%- icon('chevron', 14) %> Alışverişe devam et</a>
+                <form method="post" action="/sepet" data-confirm="Sepetinizdeki tüm ürünler silinecek. Emin misiniz?">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="clear">
+                    <button type="submit" class="link-btn danger"><%- icon('trash', 16) %> Sepeti boşalt</button>
+                </form>
+            </div>
+        </div>
+
+        <aside class="summary card">
+            <h2>Sipariş özeti</h2>
+            <% if (totals.toFree > 0) { %>
+            <div class="free-ship">
+                <p><%- icon('truck', 16) %> Ücretsiz kargo için <strong><%= money(totals.toFree) %></strong> daha ekleyin.</p>
+                <div class="progress"><i style="width: <%= Math.round((totals.subtotal - totals.discount) / config.FREE_SHIPPING_LIMIT * 100) %>%"></i></div>
+            </div>
+            <% } else { %>
+            <p class="free-ship is-done"><%- icon('check', 16) %> Kargonuz bedava!</p>
+            <% } %>
+            <% if (coupon) { %>
+            <div class="coupon-applied">
+                <span><%- icon('tag', 16) %> <strong><%= coupon.code %></strong> · <%= coupon.type === 'percent' ? `%${coupon.value} indirim` : `${money(coupon.value)} indirim` %></span>
+                <form method="post" action="/sepet">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="coupon_remove">
+                    <button type="submit" class="link-btn danger">Kaldır</button>
+                </form>
+            </div>
+            <% } else { %>
+            <form method="post" action="/sepet" class="coupon-form">
+                <%- include('../partials/csrf') %>
+                <input type="hidden" name="action" value="coupon">
+                <label class="sr-only" for="coupon-code">Kupon kodu</label>
+                <input class="input" id="coupon-code" name="code" maxlength="30" placeholder="Kupon kodu" autocomplete="off" autocapitalize="characters">
+                <button type="submit" class="btn btn-ghost">Uygula</button>
+            </form>
+            <% } %>
+            <dl class="summary__rows">
+                <div><dt>Ara toplam</dt><dd><%= money(totals.subtotal) %></dd></div>
+                <% if (totals.discount > 0) { %><div class="savings"><dt>Kupon indirimi</dt><dd>−<%= money(totals.discount) %></dd></div><% } %>
+                <div><dt>Kargo</dt><dd><% if (totals.shipping > 0) { %><%= money(totals.shipping) %><% } else { %><span class="ok">Ücretsiz</span><% } %></dd></div>
+                <% if (totals.savings > 0) { %><div class="savings"><dt>İndirim kazancınız</dt><dd>−<%= money(totals.savings) %></dd></div><% } %>
+                <div class="summary__total"><dt>Toplam</dt><dd><%= money(totals.total) %></dd></div>
+            </dl>
+            <% if (Object.keys(problems).length) { %>
+            <p class="form-error small">Devam etmeden önce sepetinizdeki uyarıları düzeltin.</p>
+            <button class="btn btn-primary btn-block btn-lg" disabled>Siparişi tamamla</button>
+            <% } else { %>
+            <a class="btn btn-primary btn-block btn-lg" href="/odeme">Siparişi tamamla <%- icon('chevron', 18) %></a>
+            <% } %>
+            <p class="muted small center"><%- icon('shield', 14) %> Ödemenizi ürün kapınıza geldiğinde yaparsınız.</p>
+        </aside>
+    </div>
+    <% } %>
+</div>
+<%- include('../partials/footer') %>

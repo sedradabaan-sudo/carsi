@@ -1,0 +1,84 @@
+<%# Yönetim: Kuponlar (liste + ekle/düzenle formu) %>
+<%- include('../partials/admin-header') %>
+<% const err = (k) => errors[k] ? `<small class="form-error">${escapeHtml(errors[k])}</small>` : '';
+   const num = (v) => (typeof v === 'number' ? String(v).replace('.', ',') : (v ?? ''));
+   const editing = Number(form.id) > 0; %>
+<div class="admin-grid">
+    <section class="card panel panel--wide">
+        <table class="table">
+            <thead><tr><th>Kod</th><th>İndirim</th><th class="num">Min. sepet</th><th class="num">Kullanım</th><th>Son tarih</th><th class="num">Toplam indirim</th><th>Durum</th><th class="actions">İşlemler</th></tr></thead>
+            <tbody>
+            <% for (const c of coupons) {
+                const expired = c.expires_at !== null && c.expires_at < now;
+                const full = c.max_uses !== null && c.used_count >= c.max_uses; %>
+            <tr class="<%= c.is_active && !expired && !full ? '' : 'is-dim' %>">
+                <td><code class="coupon-code"><%= c.code %></code><% if (c.once_per_user) { %><br><span class="muted small">Kişi başı 1 kez</span><% } %></td>
+                <td><%= c.type === 'percent' ? `%${c.value} indirim` : `${money(c.value)} indirim` %></td>
+                <td class="num"><%= c.min_subtotal > 0 ? money(c.min_subtotal) : '—' %></td>
+                <td class="num"><%= c.used_count %><%= c.max_uses !== null ? ` / ${c.max_uses}` : '' %></td>
+                <td><% if (c.expires_at) { %><%= dateTR(c.expires_at, false) %><% } else { %><span class="muted">Süresiz</span><% } %></td>
+                <td class="num"><%= money(c.total_discount) %></td>
+                <td><% if (!c.is_active) { %><span class="status status--cancelled">Pasif</span>
+                    <% } else if (expired) { %><span class="status status--cancelled">Süresi doldu</span>
+                    <% } else if (full) { %><span class="status status--pending">Limit doldu</span>
+                    <% } else { %><span class="status status--delivered">Aktif</span><% } %></td>
+                <td class="actions">
+                    <a class="icon-btn" href="/admin/kuponlar?edit=<%= c.id %>" title="Düzenle" aria-label="Düzenle"><%- icon('edit', 16) %></a>
+                    <form method="post" action="/admin/kuponlar">
+                        <%- include('../partials/csrf') %>
+                        <input type="hidden" name="action" value="toggle">
+                        <input type="hidden" name="id" value="<%= c.id %>">
+                        <button class="icon-btn" type="submit" title="<%= c.is_active ? 'Pasif yap' : 'Aktif yap' %>" aria-label="<%= c.is_active ? 'Pasif yap' : 'Aktif yap' %>"><%- icon(c.is_active ? 'x' : 'check', 16) %></button>
+                    </form>
+                    <form method="post" action="/admin/kuponlar" data-confirm="“<%= c.code %>” kuponu silinsin mi?">
+                        <%- include('../partials/csrf') %>
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="<%= c.id %>">
+                        <button class="icon-btn danger" type="submit" title="Sil" aria-label="Sil"><%- icon('trash', 16) %></button>
+                    </form>
+                </td>
+            </tr>
+            <% } %>
+            <% if (!coupons.length) { %><tr><td colspan="8" class="muted center">Henüz kupon yok.</td></tr><% } %>
+            </tbody>
+        </table>
+        <p class="muted small">Kullanılmış bir kupon silinemez; pasif hâle getirebilirsiniz. İptal edilen siparişlerde kupon kullanımı geri alınır.</p>
+    </section>
+
+    <section class="card panel">
+        <h2><%= editing ? 'Kuponu düzenle' : 'Yeni kupon' %></h2>
+        <form method="post" action="/admin/kuponlar" class="stack" novalidate>
+            <%- include('../partials/csrf') %>
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="id" value="<%= form.id %>">
+            <label class="field"><span>Kupon kodu</span>
+                <input class="input <%= errors.code ? 'is-invalid' : '' %>" name="code" value="<%= form.code %>" maxlength="30" placeholder="Örn. YAZ20" autocapitalize="characters" required>
+                <%- err('code') %></label>
+            <div class="form-grid">
+                <label class="field"><span>İndirim türü</span>
+                    <select class="input" name="type">
+                        <% for (const [k, label] of Object.entries(COUPON_TYPES)) { %><option value="<%= k %>" <%= form.type === k ? 'selected' : '' %>><%= label %></option><% } %>
+                    </select><%- err('type') %></label>
+                <label class="field"><span>Değer</span>
+                    <input class="input <%= errors.value ? 'is-invalid' : '' %>" name="value" value="<%= num(form.value) %>" inputmode="decimal" placeholder="10" required>
+                    <%- err('value') %></label>
+            </div>
+            <div class="form-grid">
+                <label class="field"><span>Min. sepet tutarı (₺)</span>
+                    <input class="input <%= errors.min_subtotal ? 'is-invalid' : '' %>" name="min_subtotal" value="<%= form.min_subtotal === 0 ? '' : num(form.min_subtotal) %>" inputmode="decimal" placeholder="Yok">
+                    <%- err('min_subtotal') %></label>
+                <label class="field"><span>Toplam kullanım limiti</span>
+                    <input class="input <%= errors.max_uses ? 'is-invalid' : '' %>" name="max_uses" value="<%= form.max_uses ?? '' %>" inputmode="numeric" placeholder="Sınırsız">
+                    <%- err('max_uses') %></label>
+            </div>
+            <label class="field"><span>Son geçerlilik tarihi</span>
+                <input class="input <%= errors.expires_at ? 'is-invalid' : '' %>" type="date" name="expires_at" value="<%= form.expires_at ? String(form.expires_at).slice(0, 10) : '' %>">
+                <%- err('expires_at') %></label>
+            <label class="check"><input type="checkbox" name="once_per_user" value="1" <%= form.once_per_user ? 'checked' : '' %>> Her müşteri yalnızca bir kez kullanabilir</label>
+            <label class="check"><input type="checkbox" name="is_active" value="1" <%= form.is_active ? 'checked' : '' %>> Aktif</label>
+            <button class="btn btn-primary" type="submit"><%- icon(editing ? 'check' : 'plus', 16) %> <%= editing ? 'Kaydet' : 'Kupon oluştur' %></button>
+            <% if (editing) { %><a class="btn btn-ghost" href="/admin/kuponlar">Vazgeç</a><% } %>
+        </form>
+    </section>
+</div>
+<%- include('../partials/admin-footer') %>

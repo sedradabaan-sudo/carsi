@@ -1,0 +1,39 @@
+<%# Bileşen: yönetim paneli üst kısmı (kenar menü + başlık). %>
+<%- include('head', { title: `${title} · Yönetim`, bodyClass: 'admin' }) %>
+<% const links = [
+    ['dashboard', '/admin', 'bar', 'Genel bakış'],
+    ['orders', '/admin/siparisler', 'package', 'Siparişler'],
+    ['products', '/admin/urunler', 'store', 'Ürünler'],
+    ['categories', '/admin/kategoriler', 'grid', 'Kategoriler'],
+    ['brands', '/admin/markalar', 'tag', 'Markalar'],
+    ['coupons', '/admin/kuponlar', 'wallet', 'Kuponlar'],
+    ['reviews', '/admin/yorumlar', 'message', 'Yorumlar'],
+    ['users', '/admin/kullanicilar', 'users', 'Kullanıcılar'],
+]; %>
+<div class="admin-layout">
+    <aside class="admin-sidebar" id="admin-sidebar">
+        <a class="logo logo--light" href="/admin">Çarşı<span>.</span> <small>Yönetim</small></a>
+        <nav>
+            <% for (const [key, href, ic, label] of links) { %>
+            <a href="<%= href %>" class="<%= active === key ? 'is-active' : '' %>">
+                <%- icon(ic, 18) %> <span><%= label %></span>
+                <% if (key === 'orders' && pendingCount > 0) { %><b class="badge"><%= pendingCount %></b><% } %>
+            </a>
+            <% } %>
+        </nav>
+        <div class="admin-sidebar__bottom">
+            <a href="/"><%- icon('home', 18) %> <span>Mağazaya dön</span></a>
+            <form method="post" action="/cikis">
+                <%- include('csrf') %>
+                <button type="submit"><%- icon('logout', 18) %> <span>Çıkış yap</span></button>
+            </form>
+        </div>
+    </aside>
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <button type="button" class="icon-btn nav-toggle" data-admin-toggle aria-label="Menü"><%- icon('menu', 22) %></button>
+            <h1><%= title %></h1>
+            <span class="muted"><%- icon('user', 16) %> <%= user.name %></span>
+        </header>
+        <div class="admin-content">
+            <%- include('flashes') %>

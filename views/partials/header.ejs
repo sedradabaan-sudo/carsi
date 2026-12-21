@@ -1,0 +1,59 @@
+<%# Bileşen: mağaza üst kısmı (duyuru çubuğu, logo, arama, hesap menüsü, kategori menüsü). %>
+<%- include('head') %>
+<a class="skip-link" href="#main">İçeriğe geç</a>
+<header class="site-header">
+    <div class="topbar">
+        <div class="container topbar__inner">
+            <span><%- icon('truck', 16) %> <%= money(config.FREE_SHIPPING_LIMIT) %> ve üzeri siparişlerde kargo bedava</span>
+            <span class="hide-sm"><%- icon('wallet', 16) %> Kapıda nakit veya kartla ödeme</span>
+            <span class="hide-sm"><%- icon('refresh', 16) %> <%= config.RETURN_DAYS %> gün içinde kolay iade</span>
+        </div>
+    </div>
+    <div class="container header-main">
+        <button type="button" class="icon-btn nav-toggle" data-nav-toggle aria-label="Kategoriler" aria-expanded="false"><%- icon('menu', 22) %></button>
+        <a class="logo" href="/">Çarşı<span>.</span></a>
+        <form class="search" action="/urunler" method="get" role="search">
+            <input type="search" name="q" value="<%= typeof query.q === 'string' ? query.q : '' %>" placeholder="Ürün, marka veya kategori ara…" aria-label="Ara">
+            <button type="submit" aria-label="Ara"><%- icon('search', 20) %></button>
+        </form>
+        <nav class="header-actions" aria-label="Hesap">
+            <a class="action <%= active === 'favorites' ? 'is-active' : '' %>" href="/favoriler"><%- icon('heart', 22) %><span>Favoriler</span></a>
+            <a class="action <%= active === 'cart' ? 'is-active' : '' %>" href="/sepet">
+                <%- icon('cart', 22) %><span>Sepetim</span>
+                <% if (cartCount > 0) { %><b class="badge"><%= cartCount %></b><% } %>
+            </a>
+            <% if (user) { %>
+            <details class="account-menu">
+                <summary class="action"><%- icon('user', 22) %><span>Hesabım</span></summary>
+                <div class="dropdown">
+                    <div class="dropdown__hello">Merhaba, <strong><%= user.name %></strong></div>
+                    <a href="/siparislerim"><%- icon('package', 18) %> Siparişlerim</a>
+                    <a href="/favoriler"><%- icon('heart', 18) %> Favorilerim</a>
+                    <a href="/hesabim"><%- icon('user', 18) %> Hesap bilgilerim</a>
+                    <% if (isAdmin) { %><a href="/admin"><%- icon('bar', 18) %> Yönetim paneli</a><% } %>
+                    <form method="post" action="/cikis">
+                        <input type="hidden" name="_csrf" value="<%= csrf %>">
+                        <button type="submit"><%- icon('logout', 18) %> Çıkış yap</button>
+                    </form>
+                </div>
+            </details>
+            <% } else { %>
+            <a class="action <%= active === 'login' ? 'is-active' : '' %>" href="/giris"><%- icon('user', 22) %><span>Giriş yap</span></a>
+            <% } %>
+        </nav>
+    </div>
+    <nav class="cat-nav" id="cat-nav" aria-label="Kategoriler">
+        <div class="container cat-nav__inner">
+            <% const activeCat = active === 'products' ? Number(query.category) || 0 : 0; %>
+            <a href="/urunler" class="<%= active === 'products' && !activeCat && !query.deals ? 'is-active' : '' %>"><%- icon('grid', 16) %> Tüm ürünler</a>
+            <% for (const c of categories) { %>
+            <a href="<%= url('/urunler', { category: c.id }) %>" class="<%= activeCat === c.id ? 'is-active' : '' %>">
+                <span aria-hidden="true"><%= c.icon %></span> <%= c.name %>
+            </a>
+            <% } %>
+            <a href="/urunler?deals=1" class="cat-nav__deal <%= active === 'products' && query.deals ? 'is-active' : '' %>"><%- icon('tag', 16) %> İndirimler</a>
+        </div>
+    </nav>
+</header>
+<main id="main" class="site-main">
+    <div class="container"><%- include('flashes') %></div>

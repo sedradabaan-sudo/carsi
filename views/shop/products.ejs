@@ -1,0 +1,88 @@
+<%# Sayfa 2: Ürün listesi (arama, filtre, sıralama, sayfalama) %>
+<%- include('../partials/header') %>
+<div class="container">
+    <nav class="breadcrumb" aria-label="Konum">
+        <a href="/">Ana sayfa</a> <%- icon('chevron', 14) %> <span><%= title %></span>
+    </nav>
+
+    <div class="listing">
+        <aside class="filters" id="filters">
+            <form method="get" action="/urunler">
+                <% if (q) { %><input type="hidden" name="q" value="<%= q %>"><% } %>
+                <input type="hidden" name="sort" value="<%= sort %>">
+                <div class="filter-group">
+                    <h3>Kategori</h3>
+                    <label class="radio"><input type="radio" name="category" value="" <%= !category ? 'checked' : '' %>> Tümü</label>
+                    <% for (const c of categories) { %>
+                    <label class="radio"><input type="radio" name="category" value="<%= c.id %>" <%= category === c.id ? 'checked' : '' %>> <%= c.name %></label>
+                    <% } %>
+                </div>
+                <div class="filter-group">
+                    <h3>Marka</h3>
+                    <select name="brand" class="input">
+                        <option value="">Tüm markalar</option>
+                        <% for (const b of brands) { %><option value="<%= b.id %>" <%= brand === b.id ? 'selected' : '' %>><%= b.name %></option><% } %>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <h3>Fiyat aralığı (₺)</h3>
+                    <div class="price-range">
+                        <input class="input" type="text" inputmode="decimal" name="min" placeholder="En az" value="<%= filterQuery.min %>" aria-label="En düşük fiyat">
+                        <span>–</span>
+                        <input class="input" type="text" inputmode="decimal" name="max" placeholder="En çok" value="<%= filterQuery.max %>" aria-label="En yüksek fiyat">
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label class="check"><input type="checkbox" name="stock" value="1" <%= inStock ? 'checked' : '' %>> Yalnızca stokta olanlar</label>
+                    <label class="check"><input type="checkbox" name="deals" value="1" <%= deals ? 'checked' : '' %>> Yalnızca indirimli ürünler</label>
+                </div>
+                <button class="btn btn-primary btn-block" type="submit"><%- icon('filter', 16) %> Filtrele</button>
+                <% if (hasFilters) { %><a class="btn btn-ghost btn-block" href="<%= url('/urunler', { q }) %>">Filtreleri temizle</a><% } %>
+            </form>
+        </aside>
+
+        <section class="listing__main">
+            <% const showBanner = cat && cat.image && !q; %>
+            <% if (showBanner) { %>
+            <div class="cat-banner">
+                <img src="/<%= cat.image %>" alt="" width="600" height="600">
+                <div><span class="eyebrow">Kategori</span><h1><%= cat.name %></h1></div>
+            </div>
+            <% } %>
+            <div class="listing__bar">
+                <div>
+                    <% if (!showBanner) { %><h1 class="listing__title"><%= title %></h1><% } %>
+                    <span class="muted"><%= total %> ürün bulundu</span>
+                </div>
+                <div class="listing__tools">
+                    <button type="button" class="btn btn-ghost show-sm" data-filters-toggle><%- icon('filter', 16) %> Filtreler</button>
+                    <form method="get" action="/urunler" class="sort-form">
+                        <% for (const [k, v] of Object.entries(filterQuery)) { if (k === 'sort' || v === null || v === '') continue; %>
+                        <input type="hidden" name="<%= k %>" value="<%= v %>">
+                        <% } %>
+                        <label for="sort" class="muted small">Sırala</label>
+                        <select id="sort" name="sort" class="input" data-autosubmit>
+                            <% for (const [key, [label]] of Object.entries(config.PRODUCT_SORTS)) { %>
+                            <option value="<%= key %>" <%= sort === key ? 'selected' : '' %>><%= label %></option>
+                            <% } %>
+                        </select>
+                        <noscript><button class="btn btn-ghost" type="submit">Uygula</button></noscript>
+                    </form>
+                </div>
+            </div>
+
+            <% if (products.length) { %>
+            <div class="product-grid product-grid--3"><% for (const p of products) { %><%- include('../partials/product-card', { p }) %><% } %></div>
+            <%- pagination(page, pages, '/urunler', filterQuery) %>
+            <% } else { %>
+            <div class="empty-state">
+                <div class="empty-state__icon"><%- icon('search', 40) %></div>
+                <h2>Sonuç bulunamadı</h2>
+                <p class="muted">Farklı bir arama yapmayı veya filtreleri değiştirmeyi deneyin.</p>
+                <a class="btn btn-primary" href="/urunler">Tüm ürünleri gör</a>
+            </div>
+            <% } %>
+        </section>
+    </div>
+</div>
+<%- include('../partials/footer') %>

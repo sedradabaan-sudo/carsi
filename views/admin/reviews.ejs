@@ -1,0 +1,34 @@
+<%# Yönetim: Müşteri yorumları (puana göre filtre, silme) %>
+<%- include('../partials/admin-header') %>
+<div class="tabs">
+    <a href="/admin/yorumlar" class="<%= !rating ? 'is-active' : '' %>">Tümü</a>
+    <% for (let s = 5; s >= 1; s--) { %><a href="/admin/yorumlar?rating=<%= s %>" class="<%= rating === s ? 'is-active' : '' %>"><%= s %> ★</a><% } %>
+</div>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Ürün</th><th>Müşteri</th><th>Puan</th><th>Yorum</th><th>Tarih</th><th class="actions"></th></tr></thead>
+        <tbody>
+        <% for (const r of reviews) { %>
+        <tr>
+            <td><a href="/urun/<%= r.product_id %>" target="_blank" rel="noopener"><%= r.product_name %></a></td>
+            <td><%= r.user_name %><br><span class="muted small"><%= r.email %></span></td>
+            <td class="nowrap"><%- stars(r.rating) %></td>
+            <td class="review-cell"><%= r.comment %></td>
+            <td class="nowrap"><%= dateTR(r.created_at, false) %></td>
+            <td class="actions">
+                <form method="post" action="/admin/yorumlar" data-confirm="Bu yorum silinsin mi?">
+                    <%- include('../partials/csrf') %>
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="id" value="<%= r.id %>">
+                    <input type="hidden" name="back" value="<%= currentUrl %>">
+                    <button class="icon-btn danger" type="submit" title="Sil" aria-label="Sil"><%- icon('trash', 16) %></button>
+                </form>
+            </td>
+        </tr>
+        <% } %>
+        <% if (!reviews.length) { %><tr><td colspan="6" class="muted center">Yorum bulunamadı.</td></tr><% } %>
+        </tbody>
+    </table>
+</div>
+<%- pagination(page, pages, '/admin/yorumlar', { rating: rating || null }) %>
+<%- include('../partials/admin-footer') %>

@@ -1,0 +1,16 @@
+# Render.com ücretsiz yayın ayarı (Blueprint). Render bu dosyayı okuyup siteyi otomatik kurar.
+services:
+  - type: web
+    name: carsi-sedra-dabaan   # adres: https://carsi-sedra-dabaan.onrender.com
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true

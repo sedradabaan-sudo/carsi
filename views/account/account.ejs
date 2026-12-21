@@ -1,0 +1,57 @@
+<%# Sayfa: Hesabım (kişisel bilgiler ve şifre değiştirme) %>
+<%- include('../partials/header') %>
+<% const err = (k) => errors[k] ? `<small class="form-error">${escapeHtml(errors[k])}</small>` : ''; %>
+<div class="container narrow">
+    <h1 class="page-title">Hesabım</h1>
+
+    <div class="stat-row">
+        <a class="stat card" href="/siparislerim"><%- icon('package', 22) %><strong><%= stats.orders %></strong><span>Sipariş</span></a>
+        <a class="stat card" href="/favoriler"><%- icon('heart', 22) %><strong><%= favCount %></strong><span>Favori</span></a>
+        <div class="stat card"><%- icon('wallet', 22) %><strong><%= money(stats.spent) %></strong><span>Toplam alışveriş</span></div>
+    </div>
+
+    <div class="account-grid">
+        <form method="post" action="/hesabim" class="card form-card" novalidate>
+            <%- include('../partials/csrf') %>
+            <input type="hidden" name="action" value="profile">
+            <h2><%- icon('user', 20) %> Kişisel bilgiler</h2>
+            <label class="field"><span>E-posta</span><input class="input" value="<%= user.email %>" disabled></label>
+            <label class="field">
+                <span>Ad soyad</span>
+                <input class="input <%= errors.name ? 'is-invalid' : '' %>" name="name" value="<%= form.name %>" required>
+                <%- err('name') %>
+            </label>
+            <label class="field">
+                <span>Cep telefonu</span>
+                <input class="input <%= errors.phone ? 'is-invalid' : '' %>" name="phone" value="<%= form.phone || '' %>" inputmode="tel">
+                <%- err('phone') %>
+            </label>
+            <label class="field"><span>Şehir</span><input class="input" name="city" value="<%= form.city || '' %>"></label>
+            <label class="field"><span>Varsayılan teslimat adresi</span><textarea class="input" name="address" rows="3"><%= form.address || '' %></textarea></label>
+            <button class="btn btn-primary" type="submit">Kaydet</button>
+        </form>
+
+        <form method="post" action="/hesabim" class="card form-card" novalidate>
+            <%- include('../partials/csrf') %>
+            <input type="hidden" name="action" value="password">
+            <h2><%- icon('shield', 20) %> Şifre değiştir</h2>
+            <label class="field">
+                <span>Mevcut şifre</span>
+                <input class="input <%= errors.current_password ? 'is-invalid' : '' %>" type="password" name="current_password" autocomplete="current-password" required>
+                <%- err('current_password') %>
+            </label>
+            <label class="field">
+                <span>Yeni şifre</span>
+                <input class="input <%= errors.new_password ? 'is-invalid' : '' %>" type="password" name="new_password" autocomplete="new-password" required>
+                <%- err('new_password') %>
+            </label>
+            <label class="field">
+                <span>Yeni şifre (tekrar)</span>
+                <input class="input <%= errors.new_password_confirm ? 'is-invalid' : '' %>" type="password" name="new_password_confirm" autocomplete="new-password" required>
+                <%- err('new_password_confirm') %>
+            </label>
+            <button class="btn btn-primary" type="submit">Şifreyi güncelle</button>
+        </form>
+    </div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,52 @@
+<%# Yönetim: Kategoriler ve markalar (ortak sayfa: satır içi düzenleme, ekleme, silme) %>
+<%- include('../partials/admin-header') %>
+<div class="admin-grid">
+    <section class="card panel panel--wide">
+        <table class="table">
+            <thead><tr><% if (isCat) { %><th>Simge</th><% } %><th>Ad</th><% if (isCat) { %><th>Sıra</th><% } %><th class="num">Ürün</th><th class="actions">İşlemler</th></tr></thead>
+            <tbody>
+            <% for (const r of rows) { const formId = `f${r.id}`; %>
+            <tr>
+                <% if (isCat) { %><td><input class="input input--icon" form="<%= formId %>" name="icon" value="<%= r.icon %>" aria-label="Simge"></td><% } %>
+                <td><input class="input" form="<%= formId %>" name="name" value="<%= r.name %>" aria-label="Ad" required></td>
+                <% if (isCat) { %><td><input class="input input--num" form="<%= formId %>" type="number" name="sort_order" value="<%= r.sort_order %>" aria-label="Sıra"></td><% } %>
+                <td class="num"><a href="<%= url('/admin/urunler', isCat ? { category: r.id } : { brand: r.id }) %>"><%= r.product_count %></a></td>
+                <td class="actions">
+                    <form method="post" action="<%= formAction %>" id="<%= formId %>">
+                        <%- include('../partials/csrf') %>
+                        <input type="hidden" name="action" value="save">
+                        <input type="hidden" name="id" value="<%= r.id %>">
+                        <button class="icon-btn" type="submit" title="Kaydet" aria-label="Kaydet"><%- icon('check', 16) %></button>
+                    </form>
+                    <form method="post" action="<%= formAction %>" data-confirm="“<%= r.name %>” silinsin mi?">
+                        <%- include('../partials/csrf') %>
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="<%= r.id %>">
+                        <button class="icon-btn danger" type="submit" title="Sil" aria-label="Sil"><%- icon('trash', 16) %></button>
+                    </form>
+                </td>
+            </tr>
+            <% } %>
+            <% if (!rows.length) { %><tr><td colspan="5" class="muted center">Henüz kayıt yok.</td></tr><% } %>
+            </tbody>
+        </table>
+        <p class="muted small">Değiştirmek istediğiniz satırı düzenleyip ✓ düğmesine basın.</p>
+    </section>
+
+    <section class="card panel">
+        <h2>Yeni <%= noun.toLocaleLowerCase('tr-TR') %></h2>
+        <form method="post" action="<%= formAction %>" class="stack">
+            <%- include('../partials/csrf') %>
+            <input type="hidden" name="action" value="save">
+            <label class="field"><span>Ad</span><input class="input" name="name" required maxlength="80"></label>
+            <% if (isCat) { %>
+            <div class="form-grid">
+                <label class="field"><span>Simge (emoji)</span><input class="input" name="icon" value="🛍️" maxlength="4"></label>
+                <label class="field"><span>Sıra</span><input class="input" type="number" name="sort_order" value="<%= rows.length + 1 %>"></label>
+            </div>
+            <% } %>
+            <button class="btn btn-primary" type="submit"><%- icon('plus', 16) %> Ekle</button>
+        </form>
+    </section>
+</div>
+<%- include('../partials/admin-footer') %>

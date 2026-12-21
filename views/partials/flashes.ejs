@@ -1,0 +1,12 @@
+<%# Bileşen: tek seferlik bildirim mesajları (başarılı / hata / bilgi). %>
+<% const list = flashes; if (list.length) { %>
+<div class="flashes">
+    <% for (const [type, message] of list) { %>
+    <div class="flash flash--<%= type %>" role="status">
+        <%- icon(type === 'success' ? 'check' : (type === 'error' ? 'alert' : 'message'), 18) %>
+        <span><%= message %></span>
+        <button type="button" class="flash__close" data-dismiss aria-label="Kapat"><%- icon('x', 16) %></button>
+    </div>
+    <% } %>
+</div>
+<% } %>

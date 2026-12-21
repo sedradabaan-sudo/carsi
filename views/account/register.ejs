@@ -1,0 +1,49 @@
+<%# Sayfa: Üye ol %>
+<%- include('../partials/header') %>
+<% const err = (k) => errors[k] ? `<small class="form-error">${escapeHtml(errors[k])}</small>` : ''; %>
+<div class="container auth">
+    <div class="auth-card card">
+        <h1>Üye ol</h1>
+        <p class="muted">Birkaç saniyede hesap oluşturun, siparişlerinizi kolayca takip edin.</p>
+        <form method="post" action="/kayit" class="stack" novalidate>
+            <%- include('../partials/csrf') %>
+            <% if (next) { %><input type="hidden" name="next" value="<%= next %>"><% } %>
+            <label class="field">
+                <span>Ad soyad</span>
+                <input class="input <%= errors.name ? 'is-invalid' : '' %>" name="name" value="<%= form.name %>" autocomplete="name" required minlength="3">
+                <%- err('name') %>
+            </label>
+            <label class="field">
+                <span>E-posta</span>
+                <input class="input <%= errors.email ? 'is-invalid' : '' %>" type="email" name="email" value="<%= form.email %>" autocomplete="email" required>
+                <%- err('email') %>
+            </label>
+            <label class="field">
+                <span>Cep telefonu <em class="muted">(isteğe bağlı)</em></span>
+                <input class="input <%= errors.phone ? 'is-invalid' : '' %>" name="phone" value="<%= form.phone %>" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx">
+                <%- err('phone') %>
+            </label>
+            <div class="form-grid">
+                <label class="field">
+                    <span>Şifre</span>
+                    <input class="input <%= errors.password ? 'is-invalid' : '' %>" type="password" name="password" autocomplete="new-password" minlength="8" required>
+                    <%- err('password') %>
+                </label>
+                <label class="field">
+                    <span>Şifre (tekrar)</span>
+                    <input class="input <%= errors.password_confirm ? 'is-invalid' : '' %>" type="password" name="password_confirm" autocomplete="new-password" required>
+                    <%- err('password_confirm') %>
+                </label>
+            </div>
+            <p class="muted small">En az 8 karakter; harf ve rakam içermeli.</p>
+            <label class="check">
+                <input type="checkbox" name="terms" value="1" <%= form.terms ? 'checked' : '' %>>
+                <span><a href="<%= legalUrl('uyelik') %>" target="_blank" rel="noopener">Üyelik Sözleşmesi</a>’ni okudum ve kabul ediyorum. Kişisel verilerimin <a href="<%= legalUrl('kvkk') %>" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a> kapsamında işleneceği konusunda bilgilendirildim.</span>
+            </label>
+            <%- err('terms') %>
+            <button class="btn btn-primary btn-block btn-lg" type="submit">Hesap oluştur</button>
+        </form>
+        <p class="auth-alt">Zaten üye misiniz? <a href="<%= url('/giris', { next }) %>">Giriş yapın</a></p>
+    </div>
+</div>
+<%- include('../partials/footer') %>

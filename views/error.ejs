@@ -1,0 +1,10 @@
+<%- include('partials/header', { active: '' }) %>
+<div class="container">
+    <div class="empty-state">
+        <div class="empty-state__icon"><%- icon(code === 404 ? 'search' : 'alert', 40) %></div>
+        <h1><%= code %> — <%= title %></h1>
+        <p class="muted"><%= message %></p>
+        <a class="btn btn-primary" href="/">Ana sayfaya dön</a>
+    </div>
+</div>
+<%- include('partials/footer') %>

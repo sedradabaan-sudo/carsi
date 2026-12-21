@@ -1,0 +1,107 @@
+<%# Yönetim: Ürün ekle / düzenle (görsel yükleme, beden/renk seçenekleri) %>
+<%- include('../partials/admin-header') %>
+<% const err = (k) => errors[k] ? `<small class="form-error">${escapeHtml(errors[k])}</small>` : '';
+   // Veritabanındaki sayı 1299.9 → formda "1299,90"; kullanıcının yazdığı metin olduğu gibi kalır.
+   const fmt = (v) => (typeof v === 'number' ? v.toFixed(2).replace('.', ',') : (v ?? ''));
+   const rows = [...variantRows, ...[0, 1].map(() => ({ id: 0, size: '', color: '', stock: 0, delete: false }))];
+   const hasVariantRows = variantRows.some((r) => !r.delete); %>
+<p><a href="/admin/urunler" class="link">‹ Ürünlere dön</a>
+    <% if (product && product.is_active) { %> · <a class="link" href="/urun/<%= product.id %>" target="_blank" rel="noopener">Mağazada gör ↗</a><% } %></p>
+
+<form method="post" action="<%= product ? `/admin/urun/${product.id}` : '/admin/urun/yeni' %>" enctype="multipart/form-data" class="product-form" novalidate>
+    <%- include('../partials/csrf') %>
+    <section class="card form-card">
+        <h2>Ürün bilgileri</h2>
+        <label class="field">
+            <span>Ürün adı</span>
+            <input class="input <%= errors.name ? 'is-invalid' : '' %>" name="name" value="<%= form.name %>" maxlength="160" required>
+            <%- err('name') %>
+        </label>
+        <label class="field">
+            <span>Açıklama</span>
+            <textarea class="input <%= errors.description ? 'is-invalid' : '' %>" name="description" rows="6" required><%= form.description %></textarea>
+            <%- err('description') %>
+        </label>
+        <div class="form-grid">
+            <label class="field">
+                <span>Kategori</span>
+                <select class="input" name="category_id">
+                    <option value="">— Seçiniz —</option>
+                    <% for (const c of categories) { %><option value="<%= c.id %>" <%= Number(form.category_id) === c.id ? 'selected' : '' %>><%= c.name %></option><% } %>
+                </select>
+                <%- err('category_id') %>
+            </label>
+            <label class="field">
+                <span>Marka</span>
+                <select class="input" name="brand_id">
+                    <option value="">— Seçiniz —</option>
+                    <% for (const b of brands) { %><option value="<%= b.id %>" <%= Number(form.brand_id) === b.id ? 'selected' : '' %>><%= b.name %></option><% } %>
+                </select>
+                <%- err('brand_id') %>
+            </label>
+        </div>
+        <div class="form-grid form-grid--3">
+            <label class="field">
+                <span>Satış fiyatı (₺)</span>
+                <input class="input <%= errors.price ? 'is-invalid' : '' %>" name="price" value="<%= fmt(form.price) %>" inputmode="decimal" placeholder="0,00" required>
+                <%- err('price') %>
+            </label>
+            <label class="field">
+                <span>İndirim öncesi fiyat (₺)</span>
+                <input class="input <%= errors.old_price ? 'is-invalid' : '' %>" name="old_price" value="<%= fmt(form.old_price) %>" inputmode="decimal" placeholder="İsteğe bağlı">
+                <%- err('old_price') %>
+            </label>
+            <label class="field">
+                <span>Stok adedi</span>
+                <% if (hasVariantRows) { %>
+                <input class="input" type="number" name="stock" min="0" value="<%= form.stock %>" readonly title="Seçenek stoklarının toplamı">
+                <small class="muted">Seçeneklerin toplamı; aşağıdan düzenleyin.</small>
+                <% } else { %>
+                <input class="input <%= errors.stock ? 'is-invalid' : '' %>" type="number" name="stock" min="0" value="<%= form.stock %>" required>
+                <% } %>
+                <%- err('stock') %>
+            </label>
+        </div>
+    </section>
+
+    <section class="card form-card variants-card">
+        <h2>Beden / renk seçenekleri</h2>
+        <p class="muted small">Giyim ve ayakkabı gibi ürünler için her beden/renk kombinasyonunu ayrı stokla ekleyin. Seçenek eklenirse müşteri sepete eklemeden önce seçim yapmak zorundadır ve ürün stoğu seçeneklerin toplamı olur. Seçeneksiz ürünlerde bu bölümü boş bırakın.</p>
+        <%- err('variants') %>
+        <table class="table variants-table" data-variants>
+            <thead><tr><th>Beden</th><th>Renk</th><th class="num">Stok</th><th>Sil</th></tr></thead>
+            <tbody>
+            <% rows.forEach((r, i) => { %>
+            <tr>
+                <td><input type="hidden" name="variants[<%= i %>][id]" value="<%= r.id %>">
+                    <input class="input" name="variants[<%= i %>][size]" value="<%= r.size %>" maxlength="20" placeholder="Örn. M veya 42"></td>
+                <td><input class="input" name="variants[<%= i %>][color]" value="<%= r.color %>" maxlength="30" placeholder="Örn. Siyah"></td>
+                <td class="num"><input class="input" type="number" min="0" name="variants[<%= i %>][stock]" value="<%= Math.max(0, r.stock) %>"></td>
+                <td><% if (r.id) { %><label class="check"><input type="checkbox" name="variants[<%= i %>][delete]" value="1" <%= r.delete ? 'checked' : '' %>> Sil</label><% } %></td>
+            </tr>
+            <% }) %>
+            </tbody>
+        </table>
+        <button type="button" class="btn btn-ghost btn-sm" data-add-variant data-next="<%= rows.length %>"><%- icon('plus', 16) %> Satır ekle</button>
+    </section>
+
+    <aside class="stack">
+        <section class="card form-card">
+            <h2>Görsel</h2>
+            <img class="image-preview" src="<%= productImage(form.image) %>" alt="Ürün görseli önizleme" data-preview width="300" height="300">
+            <label class="field">
+                <span>Yeni görsel yükle (JPG, PNG, WEBP · en fazla 3 MB)</span>
+                <input class="input" type="file" name="image" accept="image/jpeg,image/png,image/webp" data-preview-input>
+                <%- err('image') %>
+            </label>
+            <% if (form.image) { %><label class="check"><input type="checkbox" name="remove_image" value="1"> Mevcut görseli kaldır</label><% } %>
+        </section>
+        <section class="card form-card">
+            <h2>Yayın</h2>
+            <label class="check"><input type="checkbox" name="is_active" value="1" <%= form.is_active ? 'checked' : '' %>> Satışta (mağazada görünür)</label>
+            <label class="check"><input type="checkbox" name="is_featured" value="1" <%= form.is_featured ? 'checked' : '' %>> Ana sayfada öne çıkar</label>
+            <button class="btn btn-primary btn-block btn-lg" type="submit"><%- icon('check', 18) %> <%= product ? 'Değişiklikleri kaydet' : 'Ürünü ekle' %></button>
+        </section>
+    </aside>
+</form>
+<%- include('../partials/admin-footer') %>

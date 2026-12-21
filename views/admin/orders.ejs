@@ -1,0 +1,36 @@
+<%# Yönetim: Sipariş listesi (duruma göre sekmeler, arama) %>
+<%- include('../partials/admin-header') %>
+<div class="tabs">
+    <a href="<%= url('/admin/siparisler', { q: search }) %>" class="<%= status === '' ? 'is-active' : '' %>">Tümü <span><%= Object.values(counts).reduce((a, b) => a + b, 0) %></span></a>
+    <% for (const [key, label] of Object.entries(config.ORDER_STATUSES)) { %>
+    <a href="<%= url('/admin/siparisler', { status: key, q: search }) %>" class="<%= status === key ? 'is-active' : '' %>"><%= label %> <span><%= counts[key] || 0 %></span></a>
+    <% } %>
+</div>
+
+<form method="get" action="/admin/siparisler" class="toolbar">
+    <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
+    <input class="input" type="search" name="q" value="<%= search %>" placeholder="Sipariş no, müşteri adı, e-posta veya telefon">
+    <button class="btn btn-primary" type="submit"><%- icon('search', 16) %> Ara</button>
+</form>
+
+<div class="card">
+    <table class="table">
+        <thead><tr><th>No</th><th>Müşteri</th><th>Tarih</th><th>Ürün</th><th>Ödeme</th><th>Durum</th><th class="num">Tutar</th></tr></thead>
+        <tbody>
+        <% for (const o of orders) { %>
+        <tr>
+            <td><a href="/admin/siparis/<%= o.id %>"><strong>#<%= o.id %></strong></a></td>
+            <td><%= o.full_name %><br><span class="muted small"><%= o.email %></span></td>
+            <td><%= dateTR(o.created_at) %></td>
+            <td><%= o.item_count %></td>
+            <td class="small"><%= o.payment_method === 'card' ? '💳 Kart' : '💵 Nakit' %></td>
+            <td><%- statusBadge(o.status) %></td>
+            <td class="num"><%= money(o.total) %></td>
+        </tr>
+        <% } %>
+        <% if (!orders.length) { %><tr><td colspan="7" class="muted center">Sipariş bulunamadı.</td></tr><% } %>
+        </tbody>
+    </table>
+</div>
+<%- pagination(page, pages, '/admin/siparisler', { status, q: search }) %>
+<%- include('../partials/admin-footer') %>

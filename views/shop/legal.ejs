@@ -1,0 +1,27 @@
+<%# Sayfa: Yasal metinler (KVKK, mesafeli satış sözleşmesi, iade koşulları …) %>
+<%- include('../partials/header') %>
+<div class="container">
+    <nav class="breadcrumb" aria-label="Konum">
+        <a href="/">Ana sayfa</a> <%- icon('chevron', 14) %> <span><%= title %></span>
+    </nav>
+    <div class="legal-layout">
+        <aside class="legal-nav card">
+            <h2>Yasal bilgiler</h2>
+            <nav>
+                <% for (const [key, label] of Object.entries(LEGAL_DOCS)) { %>
+                <a href="<%= legalUrl(key) %>" class="<%= key === slug ? 'is-active' : '' %>"><%= label %></a>
+                <% } %>
+            </nav>
+        </aside>
+        <article class="legal card">
+            <h1><%= title %></h1>
+            <% if (ctx) { %>
+            <p class="notice"><%- icon('check', 16) %> Bu belge #<%= ctx.orderId %> numaralı siparişinize aittir ve sipariş sırasında onaylanmıştır.</p>
+            <% } %>
+            <%# Metin sunucuda hazırlanır; içindeki kullanıcı verileri escapeHtml ile kaçırılmıştır. %>
+            <%- body %>
+            <p class="legal__actions"><button type="button" class="btn btn-ghost" data-print><%- icon('printer', 16) %> Yazdır / PDF olarak kaydet</button></p>
+        </article>
+    </div>
+</div>
+<%- include('../partials/footer') %>

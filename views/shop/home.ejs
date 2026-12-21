@@ -1,0 +1,117 @@
+<%# Sayfa 1: Ana sayfa %>
+<%- include('../partials/header') %>
+<section class="container hero">
+    <div class="hero__text">
+        <span class="eyebrow"><%- icon('tag', 14) %> Yeni sezon fırsatları</span>
+        <h1>Aradığın her şey, <span class="hl">kapına kadar.</span></h1>
+        <p>Elektronikten modaya, evden spora özenle seçilmiş ürünler. Kapıda öde, <%= config.RETURN_DAYS %> gün içinde kolayca iade et.</p>
+        <div class="hero__cta">
+            <a class="btn btn-primary btn-lg" href="/urunler">Alışverişe başla <%- icon('chevron', 18) %></a>
+            <a class="btn btn-ghost btn-lg" href="/urunler?deals=1"><%- icon('tag', 18) %> İndirimler</a>
+        </div>
+        <ul class="hero__chips">
+            <li><%- icon('truck', 16) %> <%= money(config.FREE_SHIPPING_LIMIT) %> üzeri kargo bedava</li>
+            <li><%- icon('wallet', 16) %> Kapıda ödeme</li>
+        </ul>
+    </div>
+    <div class="hero__media">
+        <img src="/img/hero.jpg" alt="Alışveriş poşetleri taşıyan bir kadın" width="1600" height="1000" fetchpriority="high">
+        <% if (maxDeal > 0) { %>
+        <a class="hero__badge" href="/urunler?deals=1"><small>En büyük fırsat</small><strong>%<%= maxDeal %></strong><span>indirim</span></a>
+        <% } %>
+    </div>
+</section>
+
+<section class="container perks">
+    <div class="perk"><span class="perk__icon"><%- icon('truck', 22) %></span><div><strong>Ücretsiz kargo</strong><span><%= money(config.FREE_SHIPPING_LIMIT) %> ve üzeri siparişlerde</span></div></div>
+    <div class="perk"><span class="perk__icon"><%- icon('wallet', 22) %></span><div><strong>Kapıda ödeme</strong><span>Nakit veya kredi kartı</span></div></div>
+    <div class="perk"><span class="perk__icon"><%- icon('refresh', 22) %></span><div><strong>Kolay iade</strong><span><%= config.RETURN_DAYS %> gün içinde koşulsuz</span></div></div>
+    <div class="perk"><span class="perk__icon"><%- icon('shield', 22) %></span><div><strong>Güvenli alışveriş</strong><span>Bilgileriniz koruma altında</span></div></div>
+</section>
+
+<section class="container section">
+    <div class="section__head">
+        <div><span class="eyebrow">Keşfet</span><h2>Kategoriler</h2></div>
+        <a href="/urunler">Tüm ürünler <%- icon('chevron', 16) %></a>
+    </div>
+    <div class="category-grid">
+        <% for (const c of categories) { %>
+        <a class="category-card <%= c.image ? '' : 'category-card--plain' %>" href="<%= url('/urunler', { category: c.id }) %>">
+            <% if (c.image) { %><img src="/<%= c.image %>" alt="" loading="lazy" width="600" height="600">
+            <% } else { %><span class="category-card__icon" aria-hidden="true"><%= c.icon %></span><% } %>
+            <span class="category-card__label">
+                <strong><%= c.name %></strong>
+                <span><%= catCounts[c.id] || 0 %> ürün <%- icon('chevron', 14) %></span>
+            </span>
+        </a>
+        <% } %>
+    </div>
+</section>
+
+<% if (featured.length) { %>
+<section class="container section">
+    <div class="section__head">
+        <div><span class="eyebrow">Editörün seçimi</span><h2>Öne çıkan ürünler</h2></div>
+        <a href="/urunler?sort=popular">Tümünü gör <%- icon('chevron', 16) %></a>
+    </div>
+    <div class="product-grid"><% for (const p of featured) { %><%- include('../partials/product-card', { p }) %><% } %></div>
+</section>
+<% } %>
+
+<section class="container section promo-grid">
+    <% const promos = [
+        [1, 'Teknoloji haftası', 'Telefon, kulaklık ve bilgisayarlarda kaçırılmayacak fiyatlar.', 'Elektroniği keşfet'],
+        [2, 'Yeni sezon moda', 'Gardırobunu yenile: tişörtten monta yeni gelenler burada.', 'Modaya göz at'],
+    ];
+    for (const [cid, promoTitle, text, cta] of promos) {
+        const c = categories.find((x) => x.id === cid);
+        if (!c) continue; %>
+    <a class="promo" href="<%= url('/urunler', { category: cid }) %>">
+        <% if (c.image) { %><img src="/<%= c.image %>" alt="" loading="lazy" width="600" height="600"><% } %>
+        <span class="promo__body">
+            <span class="eyebrow"><%= c.name %></span>
+            <strong><%= promoTitle %></strong>
+            <span><%= text %></span>
+            <span class="promo__cta"><%= cta %> <%- icon('chevron', 16) %></span>
+        </span>
+    </a>
+    <% } %>
+</section>
+
+<% if (deals.length) { %>
+<section class="container section">
+    <div class="deal-banner">
+        <div class="deal-banner__text">
+            <span class="eyebrow">Kaçırma!</span>
+            <h2>Haftanın indirimleri</h2>
+            <p>Seçili ürünlerde stoklarla sınırlı fiyatlar. Fırsatlar tükenmeden sepetine ekle.</p>
+            <a class="btn btn-light" href="/urunler?deals=1">Tüm indirimler <%- icon('chevron', 16) %></a>
+        </div>
+        <div class="product-grid product-grid--compact"><% for (const p of deals) { %><%- include('../partials/product-card', { p }) %><% } %></div>
+    </div>
+</section>
+<% } %>
+
+<section class="container section">
+    <div class="section__head">
+        <div><span class="eyebrow">Taze</span><h2>Yeni gelenler</h2></div>
+        <a href="/urunler?sort=new">Tümünü gör <%- icon('chevron', 16) %></a>
+    </div>
+    <div class="product-grid"><% for (const p of newest) { %><%- include('../partials/product-card', { p }) %><% } %></div>
+</section>
+
+<% if (!user) { %>
+<section class="container section">
+    <div class="join-banner">
+        <div>
+            <h2>Çarşı'ya üye ol, alışverişin keyfini çıkar</h2>
+            <p>Siparişlerini takip et, favorilerini kaydet ve adresini bir kez gir; sonraki alışverişlerin saniyeler sürsün.</p>
+        </div>
+        <div class="join-banner__cta">
+            <a class="btn btn-primary btn-lg" href="/kayit">Ücretsiz üye ol</a>
+            <a class="btn btn-ghost-light btn-lg" href="/giris">Giriş yap</a>
+        </div>
+    </div>
+</section>
+<% } %>
+<%- include('../partials/footer') %>
